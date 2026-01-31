@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TextDiff Pro - Advanced Text Comparison</title>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --accent-primary: #3b82f6;
+            --accent-hover: #2563eb;
+            --removed-bg: rgba(244, 63, 94, 0.15);
+            --removed-text: #fda4af;
+            --removed-border: #f43f5e;
+            --added-bg: rgba(34, 197, 94, 0.15);
+            --added-text: #86efac;
+            --added-border: #22c55e;
+            --modified-bg: rgba(234, 179, 8, 0.15);
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-tertiary: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #64748b;
+            --border-color: #cbd5e1;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --removed-bg: #fee2e2;
+            --removed-text: #991b1b;
+            --removed-border: #ef4444;
+            --added-bg: #dcfce7;
+            --added-text: #166534;
+            --added-border: #22c55e;
+            --modified-bg: #fef9c3;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.6;
+            transition: background-color 0.3s, color 0.3s;
+        }
+
+        /* Header */
+        .header {
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            box-shadow: var(--shadow);
+        }
+
+        .header-content {
+            max-width: 1800px;
+            margin: 0 auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, var(--accent-primary), #8b5cf6);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .controls {
+            display: flex;
+            gap: 0.75rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        button {
+            padding: 0.5rem 1rem;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 0.875rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        button:hover {
+            background-color: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+            transform: translateY(-1px);
+        }
+
+        button.primary {
+            background-color: var(--accent-primary);
+            border-color: var(--accent-primary);
+            color: white;
+        }
+
+        button.primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        select {
+            padding: 0.5rem;
+            border: 1px solid var(--border-color);
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            border-radius: 0.5rem;
+            cursor: pointer;
+        }
+
+        /* Main Layout */
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+        }
+
+        /* Input Section */
+        .input-section {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        @media (max-width: 968px) {
+            .input-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .input-panel {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: var(--shadow);
+        }
+
+        .panel-header {
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            font-size: 0.875rem;
+        }
+
+        .file-input {
+            display: none;
+        }
+
+        .file-label {
+            cursor: pointer;
+            padding: 0.25rem 0.5rem;
+            border-radius: 0.25rem;
+            font-size: 0.75rem;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+        }
+
+        .file-label:hover {
+            background-color: var(--accent-primary);
+            color: white;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 300px;
+            padding: 1rem;
+            border: none;
+            background-color: var(--bg-secondary);
+            color: var(--text-primary);
+            font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            resize: vertical;
+            outline: none;
+        }
+
+        textarea::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .char-count {
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-align: right;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /* Stats Bar */
+        .stats-bar {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            padding: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+            box-shadow: var(--shadow);
+        }
+
+        .stat-group {
+            display: flex;
+            gap: 2rem;
+        }
+
+        .stat {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat.added { color: var(--added-border); }
+        .stat.removed { color: var(--removed-border); }
+        .stat.unchanged { color: var(--text-secondary); }
+
+        .nav-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Results Section */
+        .results-section {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            display: none;
+        }
+
+        .results-section.active {
+            display: block;
+        }
+
+        .results-header {
+            padding: 1rem;
+            background-color: var(--bg-tertiary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .view-toggle {
+            display: flex;
+            gap: 0.5rem;
+            background-color: var(--bg-secondary);
+            padding: 0.25rem;
+            border-radius: 0.5rem;
+        }
+
+        .view-btn {
+            padding: 0.5rem 1rem;
+            border: none;
+            background: transparent;
+            color: var(--text-secondary);
+            font-weight: 500;
+        }
+
+        .view-btn.active {
+            background-color: var(--accent-primary);
+            color: white;
+            border-radius: 0.375rem;
+        }
+
+        /* Diff View */
+        .diff-container {
+            max-height: 600px;
+            overflow: auto;
+            font-family: 'Menlo', 'Monaco', 'Courier New', monospace;
+            font-size: 0.875rem;
+            line-height: 1.6;
+        }
+
+        .diff-content {
+            display: flex;
+            min-height: 100%;
+        }
+
+        /* Split View */
+        .split-view {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+        }
+
+        .diff-column {
+            overflow: auto;
+        }
+
+        .diff-column:first-child {
+            border-right: 1px solid var(--border-color);
+        }
+
+        .line {
+            display: flex;
+            min-height: 1.6em;
+        }
+
+        .line-number {
+            width: 3rem;
+            padding: 0 0.5rem;
+            text-align: right;
+            color: var(--text-secondary);
+            background-color: var(--bg-tertiary);
+            border-right: 1px solid var(--border-color);
+            user-select: none;
+            font-size: 0.75rem;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .line-content {
+            padding: 0 0.5rem;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            flex: 1;
+            position: relative;
+        }
+
+        .line-content mark {
+            border-radius: 0.125rem;
+            padding: 0.0625rem 0;
+        }
+
+        .line.added {
+            background-color: var(--added-bg);
+        }
+
+        .line.added .line-content { color: var(--added-text); }
+        .line.added .line-number { 
+            color: var(--added-border);
+            font-weight: bold;
+            border-left: 3px solid var(--added-border);
+        }
+
+        .line.removed {
+            background-color: var(--removed-bg);
+        }
+
+        .line.removed .line-content { color: var(--removed-text); }
+        .line.removed .line-number { 
+            color: var(--removed-border);
+            font-weight: bold;
+            border-left: 3px solid var(--removed-border);
+        }
+
+        .line.modified {
+            background-color: var(--modified-bg);
+        }
+
+        .char-added {
+            background-color: var(--added-bg);
+            color: var(--added-text);
+            font-weight: bold;
+            border-bottom: 2px solid var(--added-border);
+        }
+
+        .char-removed {
+            background-color: var(--removed-bg);
+            color: var(--removed-text);
+            text-decoration: line-through;
+            opacity: 0.7;
+        }
+
+        /* Unified View */
+        .unified-view {
+            flex-direction: column;
+        }
+
+        .unified-view .line {
+            border-left: 3px solid transparent;
+        }
+
+        .unified-view .line.added { border-left-color: var(--added-border); }
+        .unified-view .line.removed { border-left-color: var(--removed-border); }
+
+        .gap-line {
+            text-align: center;
+            color: var(--text-secondary);
+            padding: 0.5rem;
+            background-color: var(--bg-primary);
+            font-style: italic;
+            font-size: 0.75rem;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state svg {
+            width: 64px;
+            height: 64px;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+            height: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-primary);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--bg-tertiary);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-primary);
+        }
+
+        /* Drag Overlay */
+        .drag-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: rgba(59, 130, 246, 0.2);
+            border: 2px dashed var(--accent-primary);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            pointer-events: none;
+        }
+
+        .drag-overlay.active {
+            display: flex;
+        }
+
+        .input-panel {
+            position: relative;
+        }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            padding: 1rem;
+            border-radius: 0.5rem;
+            box-shadow: var(--shadow);
+            display: none;
+            align-items: center;
+            gap: 0.75rem;
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+
+        .toast.show { display: flex; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-content { flex-direction: column; align-items: stretch; }
+            .controls { justify-content: center; }
+            .stats-bar { flex-direction: column; }
+            .stat-group { width: 100%; justify-content: space-around; }
+            .split-view { grid-template-columns: 1fr; }
+            .diff-column:first-child { border-right: none; border-bottom: 1px solid var(--border-color); }
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                    <path d="m9 12 2 2 4-4"/>
+                </svg>
+                TextDiff Pro
+            </div>
+            <div class="controls">
+                <button onclick="loadSample()" title="Load sample text">📄 Sample</button>
+                <button onclick="clearAll()" title="Clear all">🗑️ Clear</button>
+                <select id="diffType" onchange="compare()">
+                    <option value="words">Word-level diff</option>
+                    <option value="chars">Character-level diff</option>
+                    <option value="lines">Line-level diff</option>
+                </select>
+                <label style="display: flex; align-items: center; gap: 0.5rem; font-size: 0.875rem; cursor: pointer;">
+                    <input type="checkbox" id="ignoreWhitespace" onchange="compare()">
+                    <span>Ignore spaces</span>
+                </label>
+                <button onclick="toggleTheme()" title="Toggle theme">🌓 Theme</button>
+                <button class="primary" onclick="compare()" title="Ctrl+Enter">⚡ Compare</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <section class="input-section">
+            <div class="input-panel" id="panel1">
+                <div class="drag-overlay" id="drag1">Drop file here</div>
+                <div class="panel-header">
+                    <span>📄 Original Text</span>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <label class="file-label" onclick="document.getElementById('file1').click()">
+                            📂 Open
+                        </label>
+                        <input type="file" id="file1" class="file-input" accept=".txt,.md,.js,.html,.css,.json" onchange="loadFile(1, this)">
+                    </div>
+                </div>
+                <textarea id="text1" placeholder="Paste your original text here... or drag & drop a file" ondrop="handleDrop(event, 1)" ondragover="handleDragOver(event, 1)" ondragleave="handleDragLeave(event, 1)"></textarea>
+                <div class="char-count" id="count1">0 characters</div>
+            </div>
+
+            <div class="input-panel" id="panel2">
+                <div class="drag-overlay" id="drag2">Drop file here</div>
+                <div class="panel-header">
+                    <span>📝 Changed Text</span>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <label class="file-label" onclick="document.getElementById('file2').click()">
+                            📂 Open
+                        </label>
+                        <input type="file" id="file2" class="file-input" accept=".txt,.md,.js,.html,.css,.json" onchange="loadFile(2, this)">
+                    </div>
+                </div>
+                <textarea id="text2" placeholder="Paste your modified text here... or drag & drop a file" ondrop="handleDrop(event, 2)" ondragover="handleDragOver(event, 2)" ondragleave="handleDragLeave(event, 2)"></textarea>
+                <div class="char-count" id="count2">0 characters</div>
+            </div>
+        </section>
+
+        <section class="stats-bar" id="statsBar" style="display: none;">
+            <div class="stat-group">
+                <div class="stat unchanged">
+                    <span class="stat-value" id="statSimilarity">0%</span>
+                    <span class="stat-label">Similarity</span>
+                </div>
+                <div class="stat added">
+                    <span class="stat-value" id="statAdded">0</span>
+                    <span class="stat-label">Added</span>
+                </div>
+                <div class="stat removed">
+                    <span class="stat-value" id="statRemoved">0</span>
+                    <span class="stat-label">Removed</span>
+                </div>
+            </div>
+            <div class="nav-buttons">
+                <button onclick="navigateChange(-1)" title="Previous change">↑ Prev</button>
+                <button onclick="navigateChange(1)" title="Next change">↓ Next</button>
+                <button onclick="copyResult()" title="Copy diff as text">📋 Copy</button>
+                <button onclick="downloadResult()" title="Download as HTML">💾 Save</button>
+            </div>
+        </section>
+
+        <section class="results-section" id="results">
+            <div class="results-header">
+                <div style="font-weight: 600;">Comparison Results</div>
+                <div class="view-toggle">
+                    <button class="view-btn active" onclick="setView('split')">Split</button>
+                    <button class="view-btn" onclick="setView('unified')">Unified</button>
+                </div>
+            </div>
+            <div class="diff-container" id="diffContainer">
+                <div class="diff-content split-view" id="diffContent">
+                    <!-- Diff content injected here -->
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <div class="toast" id="toast">
+        <span id="toastMsg">Copied!</span>
+    </div>
+
+    <script>
+        // State management
+        let currentView = 'split';
+        let currentDiff = [];
+        let changePositions = [];
+        let currentChangeIndex = -1;
+        
+        // Auto-save to localStorage
+        const saveToStorage = () => {
+            localStorage.setItem('text1', document.getElementById('text1').value);
+            localStorage.setItem('text2', document.getElementById('text2').value);
+            localStorage.setItem('theme', document.documentElement.getAttribute('data-theme') || 'dark');
+        };
+
+        const loadFromStorage = () => {
+            const t1 = localStorage.getItem('text1');
+            const t2 = localStorage.getItem('text2');
+            const theme = localStorage.getItem('theme');
+            
+            if (t1 !== null) document.getElementById('text1').value = t1;
+            if (t2 !== null) document.getElementById('text2').value = t2;
+            if (theme) document.documentElement.setAttribute('data-theme', theme);
+            
+            updateCounts();
+        };
+
+        // Initialize
+        window.onload = () => {
+            loadFromStorage();
+            document.getElementById('text1').addEventListener('input', () => {
+                updateCounts();
+                saveToStorage();
+            });
+            document.getElementById('text2').addEventListener('input', () => {
+                updateCounts();
+                saveToStorage();
+            });
+            
+            // Keyboard shortcuts
+            document.addEventListener('keydown', (e) => {
+                if (e.ctrlKey && e.key === 'Enter') {
+                    e.preventDefault();
+                    compare();
+                }
+            });
+        };
+
+        // Theme toggle
+        function toggleTheme() {
+            const current = document.documentElement.getAttribute('data-theme');
+            const next = current === 'light' ? 'dark' : 'light';
+            document.documentElement.setAttribute('data-theme', next);
+            saveToStorage();
+        }
+
+        // Character counts
+        function updateCounts() {
+            const c1 = document.getElementById('text1').value.length;
+            const c2 = document.getElementById('text2').value.length;
+            document.getElementById('count1').textContent = `${c1.toLocaleString()} characters`;
+            document.getElementById('count2').textContent = `${c2.toLocaleString()} characters`;
+        }
+
+        // File handling
+        function loadFile(side, input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                document.getElementById(`text${side}`).value = e.target.result;
+                updateCounts();
+                saveToStorage();
+                showToast(`Loaded ${file.name}`);
+            };
+            reader.readAsText(file);
+        }
+
+        function handleDrop(e, side) {
+            e.preventDefault();
+            document.getElementById(`drag${side}`).classList.remove('active');
+            
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.match('text.*')) {
+                const reader = new FileReader();
+                reader.onload = (evt) => {
+                    document.getElementById(`text${side}`).value = evt.target.result;
+                    updateCounts();
+                    saveToStorage();
+                    showToast(`Loaded ${file.name}`);
+                };
+                reader.readAsText(file);
+            }
+        }
+
+        function handleDragOver(e, side) {
+            e.preventDefault();
+            document.getElementById(`drag${side}`).classList.add('active');
+        }
+
+        function handleDragLeave(e, side) {
+            e.preventDefault();
+            document.getElementById(`drag${side}`).classList.remove('active');
+        }
+
+        // Diff Algorithm (Myers' diff with LCS optimization)
+        function diff(oldText, newText, type = 'words') {
+            const ignoreSpace = document.getElementById('ignoreWhitespace').checked;
+            
+            if (ignoreSpace) {
+                oldText = oldText.replace(/\s+/g, ' ').trim();
+                newText = newText.replace(/\s+/g, ' ').trim();
+            }
+
+            let oldTokens, newTokens;
+            
+            if (type === 'chars') {
+                oldTokens = [...oldText];
+                newTokens = [...newText];
+            } else if (type === 'lines') {
+                oldTokens = oldText.split('\n');
+                newTokens = newText.split('\n');
+            } else {
+                // Word diff - keep delimiters for better reconstruction
+                oldTokens = oldText.split(/(\s+)/);
+                newTokens = newText.split(/(\s+)/);
+            }
+
+            // Build LCS matrix
+            const m = oldTokens.length;
+            const n = newTokens.length;
+            const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+            
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    if (oldTokens[i - 1] === newTokens[j - 1]) {
+                        dp[i][j] = dp[i - 1][j - 1] + 1;
+                    } else {
+                        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+                    }
+                }
+            }
+
+            // Backtrack to find diff
+            const result = [];
+            let i = m, j = n;
+            
+            while (i > 0 || j > 0) {
+                if (i > 0 && j > 0 && oldTokens[i - 1] === newTokens[j - 1]) {
+                    result.unshift({ type: 'equal', value: oldTokens[i - 1] });
+                    i--; j--;
+                } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+                    result.unshift({ type: 'insert', value: newTokens[j - 1] });
+                    j--;
+                } else {
+                    result.unshift({ type: 'delete', value: oldTokens[i - 1] });
+                    i--;
+                }
+            }
+
+            // Post-process to find modified lines (approximate)
+            return result;
+        }
+
+        // Character-level diff within words (intra-word highlighting)
+        function diffChars(oldStr, newStr) {
+            const oldChars = [...oldStr];
+            const newChars = [...newStr];
+            const m = oldChars.length;
+            const n = newChars.length;
+            const dp = Array(m + 1).fill(null).map(() => Array(n + 1).fill(0));
+            
+            for (let i = 1; i <= m; i++) {
+                for (let j = 1; j <= n; j++) {
+                    if (oldChars[i - 1] === newChars[j - 1]) {
+                        dp[i][j] = dp[i - 1][j - 1] + 1;
+                    } else {
+                        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+                    }
+                }
+            }
+            
+            const result = [];
+            let i = m, j = n;
+            while (i > 0 || j > 0) {
+                if (i > 0 && j > 0 && oldChars[i - 1] === newChars[j - 1]) {
+                    result.unshift({ type: 'equal', char: oldChars[i - 1] });
+                    i--; j--;
+                } else if (j > 0 && (i === 0 || dp[i][j - 1] >= dp[i - 1][j])) {
+                    result.unshift({ type: 'insert', char: newChars[j - 1] });
+                    j--;
+                } else {
+                    result.unshift({ type: 'delete', char: oldChars[i - 1] });
+                    i--;
+                }
+            }
+            return result;
+        }
+
+        function compare() {
+            const text1 = document.getElementById('text1').value;
+            const text2 = document.getElementById('text2').value;
+            const type = document.getElementById('diffType').value;
+            
+            if (!text1 && !text2) {
+                showToast('Enter text to compare');
+                return;
+            }
+
+            const diffResult = diff(text1, text2, type);
+            currentDiff = diffResult;
+            
+            // Calculate stats
+            const added = diffResult.filter(d => d.type === 'insert').length;
+            const removed = diffResult.filter(d => d.type === 'delete').length;
+            const total = Math.max(text1.length, text2.length) || 1;
+            const similarity = Math.max(0, 100 - Math.round(((added + removed) / total) * 100));
+            
+            document.getElementById('statAdded').textContent = added.toLocaleString();
+            document.getElementById('statRemoved').textContent = removed.toLocaleString();
+            document.getElementById('statSimilarity').textContent = similarity + '%';
+            document.getElementById('statsBar').style.display = 'flex';
+            
+            // Render based on current view
+            if (currentView === 'split') {
+                renderSplitView(diffResult, type);
+            } else {
+                renderUnifiedView(diffResult, type);
+            }
+            
+            document.getElementById('results').classList.add('active');
+            changePositions = [];
+            currentChangeIndex = -1;
+            
+            // Find change positions for navigation
+            setTimeout(() => {
+                const changes = document.querySelectorAll('.line.added, .line.removed');
+                changePositions = Array.from(changes).map(el => el.offsetTop);
+            }, 100);
+            
+            saveToStorage();
+        }
+
+        function renderSplitView(diff, type) {
+            let leftLines = [];
+            let rightLines = [];
+            let leftLineNum = 0;
+            let rightLineNum = 0;
+            
+            // Group by lines for display
+            const isLineMode = type === 'lines';
+            
+            if (isLineMode) {
+                // Simple line-by-line
+                diff.forEach(part => {
+                    if (part.type === 'equal') {
+                        leftLineNum++; rightLineNum++;
+                        leftLines.push({num: leftLineNum, type: 'equal', text: part.value});
+                        rightLines.push({num: rightLineNum, type: 'equal', text: part.value});
+                    } else if (part.type === 'delete') {
+                        leftLineNum++;
+                        leftLines.push({num: leftLineNum, type: 'removed', text: part.value});
+                    } else if (part.type === 'insert') {
+                        rightLineNum++;
+                        rightLines.push({num: rightLineNum, type: 'added', text: part.value});
+                    }
+                });
+            } else {
+                // Word/char mode - need to reconstruct lines
+                const leftParts = diff.filter(d => d.type !== 'insert');
+                const rightParts = diff.filter(d => d.type !== 'delete');
+                
+                const leftText = leftParts.map(d => d.value).join('');
+                const rightText = rightParts.map(d => d.value).join('');
+                
+                const leftTextLines = leftText.split('\n');
+                const rightTextLines = rightText.split('\n');
+                
+                // Simplified line matching for word mode
+                const maxLines = Math.max(leftTextLines.length, rightTextLines.length);
+                for (let i = 0; i < maxLines; i++) {
+                    const l = leftTextLines[i] || '';
+                    const r = rightTextLines[i] || '';
+                    
+                    if (l === r) {
+                        leftLineNum++; rightLineNum++;
+                        leftLines.push({num: leftLineNum, type: 'equal', text: l});
+                        rightLines.push({num: rightLineNum, type: 'equal', text: r});
+                    } else {
+                        if (l) { leftLineNum++; leftLines.push({num: leftLineNum, type: 'removed', text: l}); }
+                        if (r) { rightLineNum++; rightLines.push({num: rightLineNum, type: 'added', text: r}); }
+                    }
+                }
+            }
+            
+            // Build HTML
+            const leftHtml = leftLines.map(line => {
+                const content = escapeHtml(line.text) || ' ';
+                return `<div class="line ${line.type}" data-line="${line.num}">
+                    <div class="line-number">${line.num}</div>
+                    <div class="line-content">${content}</div>
+                </div>`;
+            }).join('');
+            
+            const rightHtml = rightLines.map(line => {
+                const content = escapeHtml(line.text) || ' ';
+                return `<div class="line ${line.type}" data-line="${line.num}">
+                    <div class="line-number">${line.num}</div>
+                    <div class="line-content">${content}</div>
+                </div>`;
+            }).join('');
+            
+            document.getElementById('diffContent').innerHTML = `
+                <div class="diff-column">${leftHtml || '<div class="empty-state">No content</div>'}</div>
+                <div class="diff-column">${rightHtml || '<div class="empty-state">No content</div>'}</div>
+            `;
+        }
+
+        function renderUnifiedView(diff, type) {
+            let html = [];
+            let lineNum = 0;
+            
+            if (type === 'lines') {
+                diff.forEach(part => {
+                    lineNum++;
+                    const cls = part.type === 'equal' ? '' : part.type === 'insert' ? 'added' : 'removed';
+                    const sign = part.type === 'equal' ? ' ' : part.type === 'insert' ? '+' : '-';
+                    html.push(`<div class="line ${cls}">
+                        <div class="line-number">${sign}${lineNum}</div>
+                        <div class="line-content">${escapeHtml(part.value)}</div>
+                    </div>`);
+                });
+            } else {
+                // Build continuous text with highlights
+                let currentLine = { text: '', type: 'equal', num: 0 };
+                const flushLine = () => {
+                    if (currentLine.text || currentLine.type !== 'equal') {
+                        lineNum++;
+                        const sign = currentLine.type === 'equal' ? ' ' : currentLine.type === 'added' ? '+' : '-';
+                        html.push(`<div class="line ${currentLine.type}">
+                            <div class="line-number">${sign}${lineNum}</div>
+                            <div class="line-content">${currentLine.text || ' '}</div>
+                        </div>`);
+                        currentLine = { text: '', type: 'equal', num: lineNum };
+                    }
+                };
+                
+                diff.forEach(part => {
+                    const parts = part.value.split('\n');
+                    parts.forEach((segment, idx) => {
+                        if (idx > 0) {
+                            flushLine();
+                        }
+                        
+                        let className = '';
+                        if (part.type === 'insert') className = 'char-added';
+                        else if (part.type === 'delete') className = 'char-removed';
+                        
+                        if (className) {
+                            currentLine.type = part.type === 'insert' ? 'added' : 'removed';
+                            currentLine.text += `<mark class="${className}">${escapeHtml(segment)}</mark>`;
+                        } else {
+                            currentLine.text += escapeHtml(segment);
+                        }
+                    });
+                });
+                flushLine();
+            }
+            
+            document.getElementById('diffContent').innerHTML = `<div class="unified-view">${html.join('')}</div>`;
+        }
+
+        function setView(view) {
+            currentView = view;
+            document.querySelectorAll('.view-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            document.getElementById('diffContent').className = `diff-content ${view === 'split' ? 'split-view' : 'unified-view'}`;
+            compare(); // Re-render
+        }
+
+        function navigateChange(direction) {
+            if (changePositions.length === 0) return;
+            
+            currentChangeIndex += direction;
+            if (currentChangeIndex < 0) currentChangeIndex = 0;
+            if (currentChangeIndex >= changePositions.length) currentChangeIndex = changePositions.length - 1;
+            
+            const container = document.getElementById('diffContainer');
+            const target = changePositions[currentChangeIndex];
+            container.scrollTo({ top: target - 50, behavior: 'smooth' });
+            
+            // Highlight effect
+            const lines = document.querySelectorAll('.line.added, .line.removed');
+            lines.forEach(l => l.style.opacity = '1');
+            if (lines[currentChangeIndex]) {
+                lines[currentChangeIndex].style.opacity = '0.5';
+                setTimeout(() => {
+                    lines[currentChangeIndex].style.opacity = '1';
+                }, 300);
+            }
+        }
+
+        function clearAll() {
+            if (confirm('Clear all text?')) {
+                document.getElementById('text1').value = '';
+                document.getElementById('text2').value = '';
+                document.getElementById('results').classList.remove('active');
+                document.getElementById('statsBar').style.display = 'none';
+                updateCounts();
+                saveToStorage();
+            }
+        }
+
+        function loadSample() {
+            const oldText = `function calculateTotal(items) {
+    let total = 0;
+    for (let i = 0; i < items.length; i++) {
+        total += items[i].price;
+    }
+    return total;
+}`;
+
+            const newText = `function calculateTotal(items, taxRate = 0.1) {
+    const subtotal = items.reduce((sum, item) => sum + item.price, 0);
+    const tax = subtotal * taxRate;
+    return {
+        subtotal,
+        tax,
+        total: subtotal + tax
+    };
+}`;
+
+            document.getElementById('text1').value = oldText;
+            document.getElementById('text2').value = newText;
+            document.getElementById('diffType').value = 'lines';
+            updateCounts();
+            saveToStorage();
+            compare();
+            showToast('Sample loaded - see how the function was refactored!');
+        }
+
+        function copyResult() {
+            const text1 = document.getElementById('text1').value;
+            const text2 = document.getElementById('text2').value;
+            const summary = `--- Original ---
+${text1}
+
++++ Modified +++
+${text2}`;
+            
+            navigator.clipboard.writeText(summary).then(() => {
+                showToast('Copied to clipboard!');
+            });
+        }
+
+        function downloadResult() {
+            const htmlContent = document.getElementById('results').innerHTML;
+            const fullHtml = `<!DOCTYPE html><html><head><title>Diff Result</title></head><body>${htmlContent}</body></html>`;
+            const blob = new Blob([fullHtml], {type: 'text/html'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `diff-result-${new Date().toISOString().slice(0,10)}.html`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Downloaded!');
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>
